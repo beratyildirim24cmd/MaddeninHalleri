@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fen Bilgisi: Maddenin Halleri Oyunu</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background-color: #e0f7fa;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #006064;
+            text-align: center;
+        }
+
+        .info-panel {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 20px;
+            font-size: 1.2rem;
+        }
+
+        .score-board {
+            color: #2e7d32;
+            font-weight: bold;
+        }
+
+        /* Sürüklenecek Nesneler Alanı */
+        #item-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            min-height: 100px;
+            margin-bottom: 30px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 15px;
+            width: 80%;
+        }
+
+        .draggable-item {
+            font-size: 2rem;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            cursor: grab;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
+            user-select: none;
+            border: 2px solid #00acc1;
+        }
+
+        .draggable-item:hover {
+            transform: scale(1.1);
+            background-color: #e0f2f1;
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+
+        /* Kutular Alanı */
+        .zones-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            width: 90%;
+            flex-wrap: wrap;
+        }
+
+        .drop-zone {
+            flex: 1;
+            min-width: 200px;
+            height: 250px;
+            border: 4px dashed #ccc;
+            border-radius: 20px;
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 10px;
+            transition: all 0.3s;
+        }
+
+        .zone-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding: 5px 15px;
+            border-radius: 10px;
+            color: white;
+        }
+
+        /* Kutu Renkleri */
+        #kati {
+            border-color: #5d4037;
+        }
+
+        #kati .zone-title {
+            background-color: #5d4037;
+        }
+
+        #sivi {
+            border-color: #0288d1;
+        }
+
+        #sivi .zone-title {
+            background-color: #0288d1;
+        }
+
+        #gaz {
+            border-color: #7b1fa2;
+        }
+
+        #gaz .zone-title {
+            background-color: #7b1fa2;
+        }
+
+        /* Sürükleme Efektleri */
+        .drop-zone.hovered {
+            background-color: #f0f4c3;
+            transform: scale(1.02);
+            border-style: solid;
+        }
+
+        .correct {
+            animation: bounce 0.5s;
+            background-color: #c8e6c9 !important;
+        }
+
+        .wrong {
+            animation: shake 0.5s;
+            background-color: #ffcdd2 !important;
+        }
+
+        /* Başarı Mesajı */
+        #success-message {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            z-index: 100;
+        }
+
+        #success-message h2 {
+            color: #ff6f00;
+            font-size: 2rem;
+        }
+
+        button {
+            background-color: #00897b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background-color: #00695c;
+        }
+
+        /* Animasyonlar */
+        @keyframes bounce {
+
+            0%,
+            20%,
+            50%,
+            80%,
+            100% {
+                transform: translateY(0);
+            }
+
+            40% {
+                transform: translateY(-10px);
+            }
+
+            60% {
+                transform: translateY(-5px);
+            }
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-10px);
+            }
+
+            75% {
+                transform: translateX(10px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🧪 Maddenin Halleri Laboratuvarı</h1>
+
+    <div class="info-panel">
+        <div>Kalan Parça: <span id="remaining">0</span></div>
+        <div class="score-board">Puan: <span id="score">0</span></div>
+    </div>
+
+    <div id="item-container">
+    </div>
+
+    <div class="zones-container">
+        <div class="drop-zone" id="kati" ondrop="drop(event)" ondragover="allowDrop(event)"
+            ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+            <div class="zone-title">KATI</div>
+        </div>
+        <div class="drop-zone" id="sivi" ondrop="drop(event)" ondragover="allowDrop(event)"
+            ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+            <div class="zone-title">SIVI</div>
+        </div>
+        <div class="drop-zone" id="gaz" ondrop="drop(event)" ondragover="allowDrop(event)"
+            ondragenter="dragEnter(event)" ondragleave="dragLeave(event)">
+            <div class="zone-title">GAZ</div>
+        </div>
+    </div>
+
+    <div id="success-message">
+        <h2>🎉 Harikasın! 🎉</h2>
+        <p>Tüm maddeleri doğru yerleştirdin.</p>
+        <button onclick="restartGame()">Tekrar Oyna</button>
+    </div>
+
+    <script>
+        // Oyun Verileri (Emojiler ve Türleri)
+        const gameData = [
+            { id: 1, text: "🪨 Taş", type: "kati" },
+            { id: 2, text: "💧 Su", type: "sivi" },
+            { id: 3, text: "🎈 Helyum", type: "gaz" },
+            { id: 4, text: "🪵 Odun", type: "kati" },
+            { id: 5, text: "🥛 Süt", type: "sivi" },
+            { id: 6, text: "💨 Buhar", type: "gaz" },
+            { id: 7, text: "📱 Telefon", type: "kati" },
+            { id: 8, text: "🧃 Meyve Suyu", type: "sivi" },
+            { id: 9, text: "☁️ Bulut", type: "gaz" }, // Bulut aslında sıvı damlacıklarıdır ama 5. sınıf düzeyinde gaz çağrışımı için sık kullanılır, burada basitlik için gaz/hava kategorisine aldık.
+            { id: 10, text: "✏️ Kalem", type: "kati" }
+        ];
+
+        let score = 0;
+        let remainingItems = gameData.length;
+
+        // Oyunu Başlat
+        function initGame() {
+            const container = document.getElementById("item-container");
+            container.innerHTML = ""; // Temizle
+            score = 0;
+            remainingItems = gameData.length;
+            updateUI();
+            document.getElementById("success-message").style.display = "none";
+
+            // Verileri karıştır
+            const shuffled = [...gameData].sort(() => 0.5 - Math.random());
+
+            shuffled.forEach(item => {
+                const el = document.createElement("div");
+                el.classList.add("draggable-item");
+                el.setAttribute("draggable", "true");
+                el.setAttribute("id", "item-" + item.id);
+                el.setAttribute("data-type", item.type);
+                el.innerText = item.text;
+
+                // Sürükleme Başlangıcı
+                el.addEventListener("dragstart", (e) => {
+                    e.dataTransfer.setData("text/plain", item.type);
+                    e.dataTransfer.setData("elementId", "item-" + item.id);
+                });
+
+                container.appendChild(el);
+            });
+
+            // Kutuları temizle
+            document.querySelectorAll(".drop-zone").forEach(zone => {
+                const title = zone.querySelector(".zone-title");
+                zone.innerHTML = "";
+                zone.appendChild(title);
+                zone.classList.remove("correct", "wrong");
+            });
+        }
+
+        function allowDrop(e) {
+            e.preventDefault();
+        }
+
+        function dragEnter(e) {
+            e.preventDefault();
+            // Hedef bölgeye girince renk değişimi (CSS .hovered)
+            if (e.target.classList.contains("drop-zone")) {
+                e.target.classList.add("hovered");
+            }
+        }
+
+        function dragLeave(e) {
+            if (e.target.classList.contains("drop-zone")) {
+                e.target.classList.remove("hovered");
+            }
+        }
+
+        function drop(e) {
+            e.preventDefault();
+
+            // Hedef kutuyu bul (bazen child elemente drop olabilir, parent'ı bul)
+            let dropZone = e.target;
+            if (!dropZone.classList.contains("drop-zone")) {
+                dropZone = dropZone.closest(".drop-zone");
+            }
+
+            dropZone.classList.remove("hovered");
+
+            const itemType = e.dataTransfer.getData("text/plain");
+            const elementId = e.dataTransfer.getData("elementId");
+            const draggableElement = document.getElementById(elementId);
+
+            // Doğru mu Yanlış mı Kontrolü
+            if (dropZone.id === itemType) {
+                // DOĞRU
+                dropZone.appendChild(draggableElement);
+                draggableElement.setAttribute("draggable", "false"); // Artık sürüklenemesin
+                draggableElement.style.cursor = "default";
+                draggableElement.style.border = "none";
+
+                score += 10;
+                remainingItems--;
+
+                // Yeşil yanıp sönme efekti
+                dropZone.classList.add("correct");
+                setTimeout(() => dropZone.classList.remove("correct"), 500);
+
+            } else {
+                // YANLIŞ
+                score -= 5;
+                if (score < 0) score = 0;
+
+                // Kırmızı yanıp sönme efekti
+                dropZone.classList.add("wrong");
+                setTimeout(() => dropZone.classList.remove("wrong"), 500);
+            }
+
+            updateUI();
+            checkWin();
+        }
+
+        function updateUI() {
+            document.getElementById("score").innerText = score;
+            document.getElementById("remaining").innerText = remainingItems;
+        }
+
+        function checkWin() {
+            if (remainingItems === 0) {
+                setTimeout(() => {
+                    document.getElementById("success-message").style.display = "block";
+                }, 500);
+            }
+        }
+
+        function restartGame() {
+            initGame();
+        }
+
+        // Sayfa yüklenince başlat
+        window.onload = initGame;
+
+    </script>
+
+</body>
+
+</html>
